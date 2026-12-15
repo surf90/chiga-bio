@@ -180,6 +180,15 @@ function attachImgFallback(img) {
     }, { once: true });
 }
 
+// 画像の読み込み完了でフェードインさせる（読み込み前の白抜けやガタつきを目立たせない）
+function attachImgFadeIn(img) {
+    if (!img) return;
+    const markLoaded = () => img.classList.add('is-loaded');
+    if (img.complete && img.naturalWidth > 0) { markLoaded(); return; }
+    img.classList.add('fade-in');
+    img.addEventListener('load', markLoaded);
+}
+
 // モーション控えめ設定のときは smooth スクロールを使わない
 function prefersReducedMotion() {
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -385,10 +394,13 @@ function renderCards(data) {
         const card = document.createElement('a');
         card.href = `${SITE_BASE}species/${encodeURIComponent(bio.id)}/`;
         card.className = `bio-card ${bio.isDanger ? 'danger' : ''} ${bio.dangerType === 'protect' ? 'protect-border' : ''}`;
+        // 表示時のふわっと浮き上がる演出の時差（先頭12枚まで。以降は同時に出す）
+        card.style.setProperty('--i', Math.min(idx, 12));
 
         const dangerInfo = getDangerInfo(bio);
         const dangerLabel = dangerInfo ? dangerInfo.label : '';
         const ariaParts = [bio.name, bio.category];
+        if (bio.group) ariaParts.push(bio.group);
         if (dangerLabel) ariaParts.push(dangerLabel);
         if (bio.rarity) ariaParts.push(`希少度${bio.rarity}`);
         card.setAttribute('aria-label', `${ariaParts.join('、')}の詳細を開く`);
@@ -430,6 +442,7 @@ function renderCards(data) {
         `;
 
         attachImgFallback(card.querySelector('img'));
+        attachImgFadeIn(card.querySelector('img'));
         card.addEventListener('click', (e) => {
             // 修飾キー・中クリックは通常遷移（新規タブ等）を尊重し、それ以外は SPA 遷移
             if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -542,16 +555,21 @@ emptyResetBtn.addEventListener('click', () => {
 function filterData() {
     // ひらがな・カタカナどちらの入力でもヒットするよう正規化して比較
     const keyword = normalizeKana(searchInput.value.trim());
+    // 子分類名（例「クラゲの仲間」）と完全に一致する語は、その子分類だけに絞る。
+    // 部分一致のままだと「キクラゲの仲間」「クシクラゲの仲間」まで拾ってしまうため
+    const isGroupKeyword = keyword !== '' && globalBioData.some(bio => bio.group && normalizeKana(bio.group) === keyword);
     const filtered = globalBioData.filter(bio => {
         const matchEnv = currentEnv === 'all' || bio.environment === currentEnv;
         if (!matchEnv) return false;
         if (!keyword) return true;
+        if (isGroupKeyword) return normalizeKana(bio.group || '') === keyword;
         // 危険タイプは表示ラベル（例「守るため注意」）に変換して検索対象に含める
         const dangerLabel = getDangerInfo(bio)?.label || '';
         return normalizeKana(bio.name).includes(keyword) ||
             normalizeKana(bio.scientificName).includes(keyword) ||
             (bio.features && bio.features.some(f => normalizeKana(f).includes(keyword))) ||
             normalizeKana(bio.category).includes(keyword) ||
+            normalizeKana(bio.group || '').includes(keyword) ||
             normalizeKana(dangerLabel).includes(keyword) ||
             normalizeKana(bio.environment).includes(keyword) ||
             normalizeKana(bio.encounterSeason).includes(keyword);
@@ -705,7 +723,7 @@ function openModal(bio, options = {}) {
         ${badgeHtml ? `<div class="modal-badge-wrap">${badgeHtml}</div>` : ''}
         <h2 class="modal-title" id="modal-title-anchor">${escapeHtml(bio.name)}${symbolIcon}</h2>
         <dl class="modal-meta">
-            <dt class="sr-only">分類</dt><dd><button type="button" class="category-tag category-tag-btn" aria-label="${escapeHtml(bio.category)}で検索">${escapeHtml(bio.category)}</button></dd>
+            <dt class="sr-only">分類</dt><dd class="modal-tags"><button type="button" class="category-tag category-tag-btn" data-search="${escapeHtml(bio.category)}" aria-label="${escapeHtml(bio.category)}で検索">${escapeHtml(bio.category)}</button>${bio.group ? `<button type="button" class="category-tag category-tag-btn group-tag" data-search="${escapeHtml(bio.group)}" aria-label="${escapeHtml(bio.group)}で検索">${escapeHtml(bio.group)}</button>` : ''}</dd>
             <dt class="sr-only">学名</dt><dd class="scientific-name">${escapeHtml(bio.scientificName)}</dd>
         </dl>
         ${encounterHtml}
@@ -723,11 +741,13 @@ function openModal(bio, options = {}) {
     `;
 
     attachImgFallback(modalBody.querySelector('.modal-header-img'));
+    attachImgFadeIn(modalBody.querySelector('.modal-header-img'));
     modalBody.querySelector('.share-btn').addEventListener('click', () => shareBio(bio.id, bio.name, bio.category));
 
-    // 分類タグのタップで同じ分類の一覧へ絞り込む
-    const categoryBtn = modalBody.querySelector('.category-tag-btn');
-    if (categoryBtn) categoryBtn.addEventListener('click', () => searchByCategory(bio.category));
+    // 分類タグ（大カテゴリ・子分類）のタップで同じ分類の一覧へ絞り込む
+    modalBody.querySelectorAll('.category-tag-btn').forEach(btn => {
+        btn.addEventListener('click', () => searchByCategory(btn.dataset.search));
+    });
 
     // ヘッダー写真タップで横長(cover)⇔全体表示(contain)をトグル
     const imgWrap = modalBody.querySelector('.modal-header-img-wrap');

@@ -52,7 +52,7 @@ COPY_DIRS = ["css", "js"]
 
 # list.json に残す検索・一覧描画用フィールド（詳細項目は含めない）
 LIST_FIELDS = [
-    "id", "name", "category", "scientificName", "environment",
+    "id", "name", "category", "group", "scientificName", "environment",
     "encounterSeason", "rarity", "isDanger", "dangerType", "features",
 ]
 
