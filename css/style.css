@@ -282,11 +282,23 @@ header.scrolled .subtitle { max-height: 0; opacity: 0; pointer-events: none; }
     -webkit-appearance: none;
 }
 
+/* 一覧の描画・絞り込み時に、カードを少しずつ時差をつけて浮き上がらせる（--i は script.js が付与） */
+.bio-card {
+    animation: card-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards; /* both だと終了後も transform を握り、hover・押下の動きを打ち消す */
+    animation-delay: calc(var(--i, 0) * 28ms);
+}
+@keyframes card-in {
+    from { opacity: 0; transform: translateY(10px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+}
+
 @media (hover: hover) {
     .bio-card:hover {
         transform: translateY(-2px);
         box-shadow: var(--shadow-card-hover);
     }
+    /* ホバー時は丸窓の写真をわずかに寄せて、触れられる手応えを出す */
+    .bio-card:hover .tile-image-wrapper img { transform: scale(1.06); }
 }
 
 .bio-card:active {
@@ -349,7 +361,12 @@ header.scrolled .subtitle { max-height: 0; opacity: 0; pointer-events: none; }
     width: 55%; height: 55%; border-radius: 50%; overflow: hidden;
     margin-bottom: 8px; background-color: #f1f5f9; box-shadow: inset 0 2px 6px rgba(0,0,0,0.08);
 }
-.tile-image-wrapper img { width: 100%; height: 100%; object-fit: cover; }
+.tile-image-wrapper img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease; }
+
+/* 画像は読み込みが終わってからフェードイン（script.js の attachImgFadeIn） */
+img.fade-in { opacity: 0; }
+img.fade-in.is-loaded { opacity: 1; }
+.modal-header-img { transition: opacity 0.35s ease; }
 
 .tile-name {
     font-size: 0.9rem; font-weight: 700; color: var(--text-main);
@@ -482,8 +499,9 @@ header.scrolled .subtitle { max-height: 0; opacity: 0; pointer-events: none; }
 /* インラインSVGアイコン共通(Font Awesome CDN 廃止に伴う自前アイコン) */
 .icon-svg { width: 1em; height: 1em; vertical-align: -0.125em; flex-shrink: 0; }
 
-.modal-title { font-size: 1.5rem; font-weight: 800; color: var(--text-main); margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
-.modal-meta { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; padding-bottom: 16px; border-bottom: 1px solid #f1f5f9; }
+.modal-title { font-size: 1.5rem; font-weight: 800; color: var(--text-main); margin-bottom: 4px; display: flex; align-items: center; gap: 8px; text-wrap: balance; }
+.modal-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 16px; padding-bottom: 16px; border-bottom: 1px solid #f1f5f9; }
+.modal-tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .modal-meta dd { margin: 0; }
 .modal-meta .scientific-name { font-family: var(--font-mono); font-size: 0.8rem; color: #64748b; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
@@ -573,6 +591,9 @@ summary { font-weight: bold; cursor: pointer; }
 .category-tag { background-color: var(--brand-softer); color: var(--brand); font-size: 0.75rem; font-weight: 600; padding: 4px 10px; border-radius: 20px; }
 .category-tag-btn { border: none; cursor: pointer; font-family: inherit; transition: background-color 0.15s; }
 .category-tag-btn:hover { background-color: rgba(0, 111, 192, 0.2); }
+/* 子分類（〜の仲間）は大カテゴリより一段控えめな線のタグにして、親子関係を見た目で示す */
+.category-tag.group-tag { background-color: transparent; color: var(--brand); box-shadow: inset 0 0 0 1px var(--hairline); }
+.category-tag.group-tag:hover { background-color: var(--brand-soft); }
 .category-tag-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 
 .footer { text-align: center; padding: 24px 16px 40px; font-size: 11px; color: var(--text-meta); }
