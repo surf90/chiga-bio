@@ -12,7 +12,7 @@
 
 ## 変更履歴
 
-### 2026-12-28 — デザインを共通仕様にそろえる（Issue #71、[PR #PRNUM](https://github.com/surf90/chiga-bio/pull/PRNUM)）
+### 2026-12-28 — デザインを共通仕様にそろえる（Issue #71、[PR #72](https://github.com/surf90/chiga-bio/pull/72)）
 
 デザイン（`css/style.css` のみ。機能・導線・データは変更なし）:
 
